@@ -35,10 +35,10 @@ func (c *Client) ListAliases(ctx context.Context, index string) ([]CatAlias, err
 }
 
 func (c *Client) CreateAlias(ctx context.Context, index, alias string) error {
-	body := map[string]interface{}{
-		"actions": []map[string]interface{}{
+	body := map[string]any{
+		"actions": []map[string]any{
 			{
-				"add": map[string]interface{}{
+				"add": map[string]any{
 					"index": index,
 					"alias": alias,
 				},
@@ -53,10 +53,10 @@ func (c *Client) CreateAlias(ctx context.Context, index, alias string) error {
 }
 
 func (c *Client) DeleteAlias(ctx context.Context, index, alias string) error {
-	body := map[string]interface{}{
-		"actions": []map[string]interface{}{
+	body := map[string]any{
+		"actions": []map[string]any{
 			{
-				"remove": map[string]interface{}{
+				"remove": map[string]any{
 					"index": index,
 					"alias": alias,
 				},

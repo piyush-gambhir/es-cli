@@ -30,7 +30,7 @@ func (c *Client) GetPipeline(ctx context.Context, name string) (json.RawMessage,
 	return result, nil
 }
 
-func (c *Client) CreatePipeline(ctx context.Context, name string, body interface{}) error {
+func (c *Client) CreatePipeline(ctx context.Context, name string, body any) error {
 	resp, err := c.Put(ctx, fmt.Sprintf("/_ingest/pipeline/%s", name), body)
 	if err != nil {
 		return err
@@ -46,7 +46,7 @@ func (c *Client) DeletePipeline(ctx context.Context, name string) error {
 	return resp.Error()
 }
 
-func (c *Client) SimulatePipeline(ctx context.Context, name string, body interface{}) (json.RawMessage, error) {
+func (c *Client) SimulatePipeline(ctx context.Context, name string, body any) (json.RawMessage, error) {
 	resp, err := c.Post(ctx, fmt.Sprintf("/_ingest/pipeline/%s/_simulate", name), body)
 	if err != nil {
 		return nil, err

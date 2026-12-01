@@ -39,7 +39,7 @@ Examples:
 			name := args[0]
 
 			if len(set) > 0 {
-				settings := make(map[string]interface{})
+				settings := make(map[string]any)
 				for _, s := range set {
 					parts := strings.SplitN(s, "=", 2)
 					if len(parts) != 2 {
@@ -47,7 +47,7 @@ Examples:
 					}
 					settings[parts[0]] = parts[1]
 				}
-				body := map[string]interface{}{
+				body := map[string]any{
 					"index": settings,
 				}
 				if err := c.PutIndexSettings(cmd.Context(), name, body); err != nil {

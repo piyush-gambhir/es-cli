@@ -30,7 +30,7 @@ func (c *Client) GetILMPolicy(ctx context.Context, name string) (json.RawMessage
 	return result, nil
 }
 
-func (c *Client) CreateILMPolicy(ctx context.Context, name string, body interface{}) error {
+func (c *Client) CreateILMPolicy(ctx context.Context, name string, body any) error {
 	resp, err := c.Put(ctx, fmt.Sprintf("/_ilm/policy/%s", name), body)
 	if err != nil {
 		return err

@@ -33,9 +33,9 @@ Examples:
 				return err
 			}
 
-			var body interface{}
+			var body any
 			if file != "" {
-				var parsed map[string]interface{}
+				var parsed map[string]any
 				if err := cmdutil.UnmarshalInput(file, &parsed); err != nil {
 					return err
 				}
@@ -54,7 +54,7 @@ Examples:
 
 			return output.Print(f.IOStreams.Out, f.Resolved.Output, []json.RawMessage{result}, &output.TableDef{
 				Headers: []string{"Count"},
-				RowFunc: func(item interface{}) []string {
+				RowFunc: func(item any) []string {
 					return []string{fmt.Sprintf("%d", countResult.Count)}
 				},
 			})

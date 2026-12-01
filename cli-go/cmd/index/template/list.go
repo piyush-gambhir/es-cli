@@ -44,7 +44,7 @@ Examples:
 
 			return output.Print(f.IOStreams.Out, f.Resolved.Output, templates, &output.TableDef{
 				Headers: []string{"Name", "Index Patterns", "Order", "Version"},
-				RowFunc: func(item interface{}) []string {
+				RowFunc: func(item any) []string {
 					t := item.(client.CatTemplate)
 					return []string{
 						t.Name,

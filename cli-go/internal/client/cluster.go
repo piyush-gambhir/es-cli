@@ -95,7 +95,7 @@ func (c *Client) GetPendingTasks(ctx context.Context) ([]PendingTask, error) {
 	return result.Tasks, nil
 }
 
-func (c *Client) AllocationExplain(ctx context.Context, body interface{}) (json.RawMessage, error) {
+func (c *Client) AllocationExplain(ctx context.Context, body any) (json.RawMessage, error) {
 	resp, err := c.Post(ctx, "/_cluster/allocation/explain", body)
 	if err != nil {
 		return nil, err

@@ -59,7 +59,7 @@ func (c *Client) ListIndices(ctx context.Context, pattern, health, status string
 	return filtered, nil
 }
 
-func (c *Client) CreateIndex(ctx context.Context, name string, body interface{}) error {
+func (c *Client) CreateIndex(ctx context.Context, name string, body any) error {
 	resp, err := c.Put(ctx, "/"+name, body)
 	if err != nil {
 		return err
@@ -115,7 +115,7 @@ func (c *Client) GetIndexSettings(ctx context.Context, name string) (json.RawMes
 	return result, nil
 }
 
-func (c *Client) PutIndexSettings(ctx context.Context, name string, body interface{}) error {
+func (c *Client) PutIndexSettings(ctx context.Context, name string, body any) error {
 	resp, err := c.Put(ctx, "/"+name+"/_settings", body)
 	if err != nil {
 		return err
@@ -135,7 +135,7 @@ func (c *Client) GetIndexMappings(ctx context.Context, name string) (json.RawMes
 	return result, nil
 }
 
-func (c *Client) PutIndexMappings(ctx context.Context, name string, body interface{}) error {
+func (c *Client) PutIndexMappings(ctx context.Context, name string, body any) error {
 	resp, err := c.Put(ctx, "/"+name+"/_mapping", body)
 	if err != nil {
 		return err
@@ -155,7 +155,7 @@ func (c *Client) GetIndexStats(ctx context.Context, name string) (json.RawMessag
 	return result, nil
 }
 
-func (c *Client) Rollover(ctx context.Context, alias string, body interface{}) (json.RawMessage, error) {
+func (c *Client) Rollover(ctx context.Context, alias string, body any) (json.RawMessage, error) {
 	resp, err := c.Post(ctx, "/"+alias+"/_rollover", body)
 	if err != nil {
 		return nil, err
@@ -167,7 +167,7 @@ func (c *Client) Rollover(ctx context.Context, alias string, body interface{}) (
 	return result, nil
 }
 
-func (c *Client) Reindex(ctx context.Context, body interface{}) (json.RawMessage, error) {
+func (c *Client) Reindex(ctx context.Context, body any) (json.RawMessage, error) {
 	resp, err := c.Post(ctx, "/_reindex", body)
 	if err != nil {
 		return nil, err

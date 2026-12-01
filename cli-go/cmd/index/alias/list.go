@@ -49,7 +49,7 @@ Examples:
 
 			return output.Print(f.IOStreams.Out, f.Resolved.Output, aliases, &output.TableDef{
 				Headers: []string{"Alias", "Index", "Filter", "Is Write Index"},
-				RowFunc: func(item interface{}) []string {
+				RowFunc: func(item any) []string {
 					a := item.(client.CatAlias)
 					return []string{
 						a.Alias,
