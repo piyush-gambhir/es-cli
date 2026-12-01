@@ -36,7 +36,7 @@ func (c *Client) GetIndexTemplate(ctx context.Context, name string) (json.RawMes
 	return result, nil
 }
 
-func (c *Client) CreateIndexTemplate(ctx context.Context, name string, body interface{}) error {
+func (c *Client) CreateIndexTemplate(ctx context.Context, name string, body any) error {
 	resp, err := c.Put(ctx, "/_index_template/"+name, body)
 	if err != nil {
 		return err
@@ -76,7 +76,7 @@ func (c *Client) GetComponentTemplate(ctx context.Context, name string) (json.Ra
 	return result, nil
 }
 
-func (c *Client) CreateComponentTemplate(ctx context.Context, name string, body interface{}) error {
+func (c *Client) CreateComponentTemplate(ctx context.Context, name string, body any) error {
 	resp, err := c.Put(ctx, "/_component_template/"+name, body)
 	if err != nil {
 		return err

@@ -36,7 +36,7 @@ Examples:
 
 			name := args[0]
 
-			var body interface{}
+			var body any
 			if err := cmdutil.UnmarshalInput(file, &body); err != nil {
 				return err
 			}

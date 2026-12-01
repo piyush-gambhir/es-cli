@@ -12,7 +12,7 @@ func TestUnmarshalInputKeepsLargeIntegers(t *testing.T) {
 	if err := os.WriteFile(file, []byte(`{"user_id": 9007199254740993, "score": 1.5}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	var body interface{}
+	var body any
 	if err := UnmarshalInput(file, &body); err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestUnmarshalInputRejectsTrailingData(t *testing.T) {
 	if err := os.WriteFile(file, []byte(`{"a":1} {"b":2}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	var body interface{}
+	var body any
 	if err := UnmarshalInput(file, &body); err == nil {
 		t.Fatalf("expected an error, got %v", body)
 	}

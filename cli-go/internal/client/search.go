@@ -8,7 +8,7 @@ import (
 	"net/url"
 )
 
-func (c *Client) Search(ctx context.Context, index string, body interface{}) (json.RawMessage, error) {
+func (c *Client) Search(ctx context.Context, index string, body any) (json.RawMessage, error) {
 	resp, err := c.Post(ctx, fmt.Sprintf("/%s/_search", index), body)
 	if err != nil {
 		return nil, err
@@ -33,7 +33,7 @@ func (c *Client) SQLQuery(ctx context.Context, query string) (json.RawMessage, e
 	return result, nil
 }
 
-func (c *Client) Count(ctx context.Context, index string, body interface{}) (json.RawMessage, error) {
+func (c *Client) Count(ctx context.Context, index string, body any) (json.RawMessage, error) {
 	resp, err := c.Post(ctx, fmt.Sprintf("/%s/_count", index), body)
 	if err != nil {
 		return nil, err

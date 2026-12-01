@@ -44,7 +44,7 @@ Examples:
 
 			return output.Print(f.IOStreams.Out, f.Resolved.Output, nodes, &output.TableDef{
 				Headers: []string{"Name", "IP", "Heap%", "RAM%", "CPU", "Load 1m", "Role", "Master"},
-				RowFunc: func(item interface{}) []string {
+				RowFunc: func(item any) []string {
 					n := item.(client.CatNode)
 					return []string{
 						n.Name,

@@ -41,13 +41,13 @@ Examples:
 				return err
 			}
 
-			var body map[string]interface{}
+			var body map[string]any
 			if file != "" {
 				if err := cmdutil.UnmarshalInput(file, &body); err != nil {
 					return err
 				}
 			} else {
-				body = make(map[string]interface{})
+				body = make(map[string]any)
 			}
 
 			if cmd.Flags().Changed("size") {
@@ -57,8 +57,8 @@ Examples:
 				body["from"] = from
 			}
 			if sort != "" {
-				var sortArr []interface{}
-				for _, s := range strings.Split(sort, ",") {
+				var sortArr []any
+				for s := range strings.SplitSeq(sort, ",") {
 					s = strings.TrimSpace(s)
 					if s == "" {
 						continue
@@ -69,8 +69,8 @@ Examples:
 					if len(parts) == 2 && parts[1] != "" {
 						order = parts[1]
 					}
-					sortArr = append(sortArr, map[string]interface{}{
-						field: map[string]interface{}{"order": order},
+					sortArr = append(sortArr, map[string]any{
+						field: map[string]any{"order": order},
 					})
 				}
 				if len(sortArr) > 0 {

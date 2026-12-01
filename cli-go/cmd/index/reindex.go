@@ -35,7 +35,7 @@ Examples:
 				return err
 			}
 
-			var body interface{}
+			var body any
 			if err := cmdutil.UnmarshalInput(file, &body); err != nil {
 				return err
 			}

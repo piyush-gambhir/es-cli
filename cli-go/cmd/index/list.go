@@ -60,7 +60,7 @@ Examples:
 
 			return output.Print(f.IOStreams.Out, f.Resolved.Output, indices, &output.TableDef{
 				Headers: []string{"Index", "Health", "Status", "UUID", "Pri", "Rep", "Docs Count", "Store Size"},
-				RowFunc: func(item interface{}) []string {
+				RowFunc: func(item any) []string {
 					i := item.(client.CatIndex)
 					return []string{
 						i.Index,

@@ -39,7 +39,7 @@ Examples:
 
 			return output.Print(f.IOStreams.Out, f.Resolved.Output, health, &output.TableDef{
 				Headers: []string{"Cluster", "Status", "Nodes", "Data Nodes", "Active Shards", "Unassigned", "Relocating"},
-				RowFunc: func(item interface{}) []string {
+				RowFunc: func(item any) []string {
 					h := item.(*client.ClusterHealth)
 					return []string{
 						h.ClusterName,

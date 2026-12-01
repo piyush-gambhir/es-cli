@@ -38,9 +38,9 @@ Examples:
 				return err
 			}
 
-			var body interface{}
+			var body any
 			if index != "" {
-				body = map[string]interface{}{
+				body = map[string]any{
 					"index":   index,
 					"shard":   shard,
 					"primary": primary,

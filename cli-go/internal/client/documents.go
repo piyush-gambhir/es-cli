@@ -20,7 +20,7 @@ func (c *Client) GetDocument(ctx context.Context, index, id string) (json.RawMes
 	return result, nil
 }
 
-func (c *Client) IndexDocument(ctx context.Context, index string, id string, body interface{}) (json.RawMessage, error) {
+func (c *Client) IndexDocument(ctx context.Context, index string, id string, body any) (json.RawMessage, error) {
 	var resp *Response
 	var err error
 	if id == "" {
@@ -88,7 +88,7 @@ func (c *Client) BulkIndex(ctx context.Context, index string, body io.Reader) (j
 	return result, nil
 }
 
-func (c *Client) MultiGet(ctx context.Context, index string, body interface{}) (json.RawMessage, error) {
+func (c *Client) MultiGet(ctx context.Context, index string, body any) (json.RawMessage, error) {
 	resp, err := c.Post(ctx, fmt.Sprintf("/%s/_mget", index), body)
 	if err != nil {
 		return nil, err

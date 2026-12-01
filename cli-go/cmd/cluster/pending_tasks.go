@@ -41,7 +41,7 @@ Examples:
 
 			return output.Print(f.IOStreams.Out, f.Resolved.Output, tasks, &output.TableDef{
 				Headers: []string{"Order", "Priority", "Source", "Time In Queue"},
-				RowFunc: func(item interface{}) []string {
+				RowFunc: func(item any) []string {
 					t := item.(client.PendingTask)
 					return []string{
 						fmt.Sprintf("%d", t.InsertOrder),

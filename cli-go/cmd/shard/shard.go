@@ -63,7 +63,7 @@ Examples:
 
 			return output.Print(f.IOStreams.Out, f.Resolved.Output, shards, &output.TableDef{
 				Headers: []string{"Index", "Shard", "Pri/Rep", "State", "Docs", "Store", "IP", "Node"},
-				RowFunc: func(item interface{}) []string {
+				RowFunc: func(item any) []string {
 					s := item.(client.CatShard)
 					return []string{
 						s.Index,
