@@ -705,7 +705,7 @@ es config use-profile staging
 # Use a profile for a single command
 es cluster health --profile prod
 
-# View current configuration
+# View the whole config file (prints stored passwords and API keys)
 es config view
 ```
 

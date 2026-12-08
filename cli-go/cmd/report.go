@@ -1,0 +1,222 @@
+package cmd
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"regexp"
+	"runtime/debug"
+	"slices"
+	"time"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+
+	"github.com/piyush-gambhir/es-cli/cli-go/internal/build"
+	"github.com/piyush-gambhir/es-cli/cli-go/internal/cmdutil"
+	"github.com/piyush-gambhir/es-cli/cli-go/internal/config"
+	"github.com/piyush-gambhir/es-cli/cli-go/internal/output"
+	"github.com/piyush-gambhir/es-cli/cli-go/internal/report"
+)
+
+// reportRepo receives bug reports.
+const reportRepo = "piyush-gambhir/es-cli"
+
+// recentFailure is how old the last failure may be and still be attached by default.
+const recentFailure = 15 * time.Minute
+
+func reportConfig() report.Config {
+	return report.Config{
+		App:     "es",
+		Repo:    reportRepo,
+		Dir:     config.ConfigDir(),
+		Version: build.Version,
+		Commit:  build.Commit,
+		Auth:    reportAuthType(),
+		// Clusters are self-hosted or on Elastic Cloud, whose cluster hosts are
+		// per-customer subdomains of cloud.es.io / elastic.co: keep only GitHub.
+		AllowedHosts: []string{"github.com"},
+	}
+}
+
+// reportAuthType names the auth method in use (never a credential).
+func reportAuthType() string {
+	var profile *config.Profile
+	if cfg, err := config.Load(); err == nil {
+		name := flagProfile
+		if name == "" {
+			name = cfg.CurrentProfile
+		}
+		if p, ok := cfg.Profiles[name]; ok {
+			profile = &p
+		}
+	}
+	rc := config.Resolve(flagURL, flagUsername, flagPassword, flagAPIKeyID, flagAPIKey, flagToken, flagCACert, flagInsecure, profile, config.Defaults{})
+	switch rc.AuthMethod {
+	case "basic", "api_key", "bearer":
+		return rc.AuthMethod
+	case "":
+		if rc.URL != "" {
+			return "none"
+		}
+		return ""
+	}
+	return "other"
+}
+
+func newReportBugCmd(f *cmdutil.Factory) *cobra.Command {
+	var title, desc string
+	var noLast, last, dryRun bool
+	c := &cobra.Command{
+		Use:     "report-bug",
+		Aliases: []string{"bug", "report"},
+		Short:   "Report a bug in this CLI to its maintainers (scrubbed GitHub issue)",
+		Long: `Report a bug in this CLI as a GitHub issue on ` + reportRepo + `.
+
+Use it when the CLI itself misbehaves: a crash, wrong or missing output, a
+confusing error, a flag that does not work, or a missing feature you needed.
+Not for login problems, typos, permission errors or Elasticsearch cluster errors.
+
+The last failed es command (if it failed in the last 15 minutes) is
+attached automatically. Everything is scrubbed before it leaves your machine:
+the command keeps only its words and flag names, and tokens, emails, URLs,
+hosts, IPs, ids and quoted text are removed from the error and from
+your title and description. The report includes the CLI version, OS and auth
+method, never your cluster URL, account or index names.
+
+Filed with the GitHub CLI (gh) when it is installed and signed in; an open
+report with the same title gets a comment instead of a duplicate. Without gh,
+a prefilled link to open the issue is printed. At most 5 reports a day.
+
+Needs no login and works under --read-only.`,
+		Example: `  es report-bug -t "search query ignores --size" -d "Ran search query with --size 5; got 10 hits"
+  es report-bug -t "crash on index list --health" --dry-run`,
+		Args:        cobra.NoArgs,
+		Annotations: map[string]string{"no-client": "true"},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			rc := reportConfig()
+			r := report.Report{Title: scrubBracketed(title), Description: scrubBracketed(desc)}
+			if !noLast {
+				f, err := report.LastFailure(rc)
+				switch {
+				case err == nil && (last || failedRecently(f.At)):
+					r.Failure = f
+				case last:
+					return err
+				}
+			}
+			machine := OutputFormat == string(output.FormatJSON) || OutputFormat == string(output.FormatYAML)
+			render := func(data any) error {
+				return output.Print(cmd.OutOrStdout(), OutputFormat, data, nil)
+			}
+			if dryRun {
+				t, body := report.Preview(rc, r)
+				if machine {
+					return render(map[string]any{"title": t, "body": body, "repo": rc.Repo})
+				}
+				fmt.Fprintf(cmd.OutOrStdout(), "Title: %s\n\n%s", t, body)
+				return nil
+			}
+			res, err := report.Submit(rc, r)
+			if err != nil {
+				return err
+			}
+			info := func(format string, a ...any) {
+				if !f.Quiet {
+					fmt.Fprintf(cmd.ErrOrStderr(), format+"\n", a...)
+				}
+			}
+			switch res.Action {
+			case "created":
+				info("Filed %s", res.URL)
+			case "commented":
+				info("An open report has the same title; added this occurrence to %s", res.URL)
+			default:
+				info("GitHub CLI (gh) is not available or not signed in. Open this link to file the report:")
+			}
+			if machine {
+				return render(res)
+			}
+			fmt.Fprintln(cmd.OutOrStdout(), res.URL)
+			return nil
+		},
+	}
+	c.Flags().StringVarP(&title, "title", "t", "", "One line: what broke (required)")
+	c.Flags().StringVarP(&desc, "description", "d", "", "What you ran, what you expected, what happened instead")
+	c.Flags().BoolVar(&last, "last", false, "Attach the last failed command even if it is older than 15 minutes")
+	c.Flags().BoolVar(&noLast, "no-last", false, "Do not attach the last failed command")
+	c.Flags().BoolVar(&dryRun, "dry-run", false, "Show the report without filing it")
+	c.MarkFlagsMutuallyExclusive("last", "no-last")
+	return c
+}
+
+func failedRecently(at string) bool {
+	t, err := time.Parse(time.RFC3339, at)
+	return err == nil && time.Since(t) < recentFailure
+}
+
+// maskedCommandLine renders args with every value replaced, for bug reports.
+func maskedCommandLine(root *cobra.Command, args []string) string {
+	cur := root
+	isCommand := func(word string, _ int) bool {
+		for _, c := range cur.Commands() {
+			if c.Name() == word || slices.Contains(c.Aliases, word) {
+				cur = c
+				return true
+			}
+		}
+		return false
+	}
+	takesValue := func(name string) bool {
+		for c := cur; c != nil; c = c.Parent() {
+			for _, fs := range []*pflag.FlagSet{c.Flags(), c.PersistentFlags()} {
+				var f *pflag.Flag
+				if len(name) == 1 {
+					f = fs.ShorthandLookup(name)
+				} else {
+					f = fs.Lookup(name)
+				}
+				if f != nil {
+					return f.NoOptDefVal == ""
+				}
+			}
+		}
+		return false
+	}
+	return report.MaskArgs("es", args, isCommand, takesValue)
+}
+
+// recordFailure keeps a scrubbed copy of a failed command for report-bug.
+func recordFailure(root *cobra.Command, args []string, err error) {
+	if len(args) > 0 && (args[0] == "report-bug" || args[0] == "bug" || args[0] == "report") {
+		return
+	}
+	report.RecordFailure(reportConfig(), maskedCommandLine(root, args), errors.New(scrubBracketed(err.Error())))
+}
+
+var (
+	reBracketed = regexp.MustCompile(`\[([^\[\]\n]{1,200})\]`)
+	// Elasticsearch vocabulary that is safe to keep: exception types and action names.
+	reESVocabulary = regexp.MustCompile(`^(?:[a-z_]+_exception|(?:indices|cluster|internal):[a-z_/*:]+)$`)
+)
+
+// scrubBracketed removes the values Elasticsearch echoes in square brackets
+// (index, alias, user, role and document names), which report.Scrub keeps.
+func scrubBracketed(s string) string {
+	return reBracketed.ReplaceAllStringFunc(s, func(m string) string {
+		if reESVocabulary.MatchString(m[1 : len(m)-1]) {
+			return m
+		}
+		return "[<value>]"
+	})
+}
+
+// exitOnPanic records a crash for report-bug and tells the user how to report it.
+func exitOnPanic(root *cobra.Command) {
+	if r := recover(); r != nil {
+		err := fmt.Errorf("panic: %v\n%s", r, debug.Stack())
+		recordFailure(root, os.Args[1:], err)
+		fmt.Fprintf(os.Stderr, "es crashed: %v\nThis is a bug. Report it (details are scrubbed first):\n  es report-bug -t \"crash: <what you ran>\"\n", r)
+		os.Exit(2)
+	}
+}
