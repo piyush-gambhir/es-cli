@@ -195,6 +195,7 @@ es cluster health --profile staging
 | `ES_QUIET` | Suppress informational output |
 | `ES_VERBOSE` | Enable verbose HTTP logging |
 | `ES_NO_UPDATE_NOTIFIER` | Turn off the new-release notice (any value; `NO_UPDATE_NOTIFIER` and `CI` also work) |
+| `ES_NO_BUG_REPORTS` | Turn off `report-bug` and the recording of failed commands (`1`/`true`; `NO_BUG_REPORTS` also works) |
 
 ## Commands
 
@@ -292,8 +293,9 @@ es index delete my-index --confirm --if-exists  # no error if not found
 - `--read-only` (or `ES_READ_ONLY=true`, or `read_only: true` in the profile) blocks every write before a request is sent.
 - `--no-input` never prompts; destructive commands need `--confirm`.
 - `es commands resolve -- <args>` says whether a command line would read or write, without running it.
-- `es report-bug -t "what broke"` files a scrubbed GitHub issue (with the last failed command
-  attached) so agents can report CLI bugs as they hit them.
+- `es report-bug -t "what broke"` files a scrubbed, public GitHub issue (with the last failed command
+  attached) so agents can report CLI bugs as they hit them. Preview with `--dry-run`; turn it off with
+  `NO_BUG_REPORTS=1` (all CLIs) or `ES_NO_BUG_REPORTS=1`.
 - Agent skill: [es/SKILL.md](es/SKILL.md). LLM manual: [docs/llms.txt](docs/llms.txt). Security: [SECURITY.md](SECURITY.md).
 
 ## File Input Format

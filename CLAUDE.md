@@ -6,7 +6,7 @@
 
 - **Binary:** `es`
 - **Config file:** `~/.config/es-cli/config.yaml`
-- **Env vars:** `ES_URL`, `ES_USERNAME`, `ES_PASSWORD`, `ES_API_KEY_ID`, `ES_API_KEY`, `ES_TOKEN`, `ES_CA_CERT`, `ES_INSECURE`, `ES_READ_ONLY`, `ES_NO_INPUT`, `ES_QUIET`, `ES_VERBOSE`
+- **Env vars:** `ES_URL`, `ES_USERNAME`, `ES_PASSWORD`, `ES_API_KEY_ID`, `ES_API_KEY`, `ES_TOKEN`, `ES_CA_CERT`, `ES_INSECURE`, `ES_READ_ONLY`, `ES_NO_INPUT`, `ES_QUIET`, `ES_VERBOSE`, `ES_NO_BUG_REPORTS` (or `NO_BUG_REPORTS`) turns off `report-bug`
 - **Auth methods:** Basic auth (username/password), API key (id + secret), Bearer token
 - **Config priority:** CLI flags > environment variables > profile config > defaults
 - **Docs:** how to use it: `es/SKILL.md`; all commands: `es/references/commands.md` (generated); LLM manual: `docs/llms.txt`; auth: `docs/CREDENTIALS.md`; security: `SECURITY.md`
@@ -16,10 +16,13 @@
 
 `es report-bug` (`cli-go/cmd/report.go`, `cli-go/internal/report`) files scrubbed GitHub issues labeled
 `agent-report` on `piyush-gambhir/es-cli` (through `gh`, or a prefilled link without it). `Execute` records
-every failed command (masked: command words and flag names only) and panic for it in `last-failure.json`
-in the config directory. It needs no login (`no-client` annotation, handled in `PersistentPreRunE`) and is
-not a write, so `--read-only` allows it. `internal/report` is dependency-free and shared verbatim with the
-sibling CLIs; keep the copies in sync. `cmd/report.go` additionally replaces the names Elasticsearch echoes
+every failed command (masked: command words and flag names only, with its typed values removed from the
+error via `MaskArgsValues` and `Config.Values`) and panic for it in `last-failure.json` in the config
+directory. `NO_BUG_REPORTS` or `ES_NO_BUG_REPORTS` turns all of it off (`report.Disabled`; the crash hint is
+hidden too). Reports are public, so scrubbing errs toward removing too much. It needs no login (`no-client`
+annotation, handled in `PersistentPreRunE`) and is not a write, so `--read-only` allows it.
+`internal/report` is dependency-free and copied verbatim from linear-cli, which holds the reference copy;
+change it there first and keep the copies in sync. `cmd/report.go` additionally replaces the names Elasticsearch echoes
 in square brackets (`no such index [x]`) before recording. `AllowedHosts` is only `github.com`: clusters are
 self-hosted or Elastic Cloud subdomains, which identify the customer. Triage with
 `gh issue list -R piyush-gambhir/es-cli --label agent-report`.

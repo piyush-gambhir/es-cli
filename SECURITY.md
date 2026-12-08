@@ -19,5 +19,6 @@ public issue. You'll get a reply within a week.
   turns verification off; use it only for test clusters.
 - `es update` verifies the SHA-256 checksum of the downloaded release before installing it.
 - `es report-bug` files only the command's words and flag names (every value is replaced) and removes
-  tokens, emails, URLs, hosts, IPs, ids, quoted text and bracketed index/user names from error text
-  before filing.
+  the typed values, tokens, emails, URLs, hosts, IPs, ids, names, quoted text and bracketed index/user
+  names from error text before filing. Reports are public GitHub issues. `NO_BUG_REPORTS=1` or
+  `ES_NO_BUG_REPORTS=1` turns reporting off: nothing is recorded and nothing is filed.

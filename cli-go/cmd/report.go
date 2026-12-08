@@ -80,9 +80,14 @@ Not for login problems, typos, permission errors or Elasticsearch cluster errors
 The last failed es command (if it failed in the last 15 minutes) is
 attached automatically. Everything is scrubbed before it leaves your machine:
 the command keeps only its words and flag names, and tokens, emails, URLs,
-hosts, IPs, ids and quoted text are removed from the error and from
-your title and description. The report includes the CLI version, OS and auth
+hosts, IPs, ids, bracketed names and quoted text are removed from the error
+and from your title and description, as are the values you typed if the
+cluster echoes them back. The report includes the CLI version, OS and auth
 method, never your cluster URL, account or index names.
+
+Reports are public. To turn reporting off, set NO_BUG_REPORTS=1 (every CLI by
+this author) or ES_NO_BUG_REPORTS=1 (this one): nothing is recorded and
+report-bug refuses to file.
 
 Filed with the GitHub CLI (gh) when it is installed and signed in; an open
 report with the same title gets a comment instead of a duplicate. Without gh,
@@ -155,8 +160,9 @@ func failedRecently(at string) bool {
 	return err == nil && time.Since(t) < recentFailure
 }
 
-// maskedCommandLine renders args with every value replaced, for bug reports.
-func maskedCommandLine(root *cobra.Command, args []string) string {
+// maskedCommandLine renders args with every value replaced, for bug reports,
+// and returns the values so they can be removed from the error text too.
+func maskedCommandLine(root *cobra.Command, args []string) (string, []string) {
 	cur := root
 	isCommand := func(word string, _ int) bool {
 		for _, c := range cur.Commands() {
@@ -183,7 +189,7 @@ func maskedCommandLine(root *cobra.Command, args []string) string {
 		}
 		return false
 	}
-	return report.MaskArgs("es", args, isCommand, takesValue)
+	return report.MaskArgsValues("es", args, isCommand, takesValue)
 }
 
 // recordFailure keeps a scrubbed copy of a failed command for report-bug.
@@ -191,7 +197,10 @@ func recordFailure(root *cobra.Command, args []string, err error) {
 	if len(args) > 0 && (args[0] == "report-bug" || args[0] == "bug" || args[0] == "report") {
 		return
 	}
-	report.RecordFailure(reportConfig(), maskedCommandLine(root, args), errors.New(scrubBracketed(err.Error())))
+	rc := reportConfig()
+	masked, values := maskedCommandLine(root, args)
+	rc.Values = values
+	report.RecordFailure(rc, masked, errors.New(scrubBracketed(err.Error())))
 }
 
 var (
@@ -216,7 +225,10 @@ func exitOnPanic(root *cobra.Command) {
 	if r := recover(); r != nil {
 		err := fmt.Errorf("panic: %v\n%s", r, debug.Stack())
 		recordFailure(root, os.Args[1:], err)
-		fmt.Fprintf(os.Stderr, "es crashed: %v\nThis is a bug. Report it (details are scrubbed first):\n  es report-bug -t \"crash: <what you ran>\"\n", r)
+		fmt.Fprintf(os.Stderr, "es crashed: %v\n", r)
+		if off, _ := report.Disabled("es"); !off {
+			fmt.Fprintf(os.Stderr, "This is a bug. Report it (details are scrubbed first):\n  es report-bug -t \"crash: <what you ran>\"\n")
+		}
 		os.Exit(2)
 	}
 }

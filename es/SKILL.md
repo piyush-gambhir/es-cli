@@ -109,11 +109,13 @@ do, or a feature you need is missing, report it right away (no need to ask):
 es report-bug -t "<one line: what broke>" -d "<what you ran, expected, and got>"
 ```
 
-The last failed command and its error are attached and scrubbed automatically (values, ids, emails,
-hosts, tokens and bracketed names removed); it prints the issue URL. It needs no login and works
-under `--read-only`. Don't report connection, auth or permission errors (401/403), your own invalid
-query or body, or cluster-side errors (HTTP 5xx, red cluster). Keep cluster URLs, index names and
-document contents out of the title and description.
+The last failed command and its error are attached and scrubbed automatically (values you typed, ids,
+names, numbers, emails, hosts, tokens and bracketed names removed); it prints the issue URL. It needs no
+login and works under `--read-only`. Reports are **public**: describe the behavior, never the data. No
+cluster URLs, index, alias, user or field names, document contents and no ids in the title or
+description. Don't report connection, auth or permission errors (401/403), your own invalid query or
+body, or cluster-side errors (HTTP 5xx, red cluster). If it says bug reports are turned off
+(`NO_BUG_REPORTS` or `ES_NO_BUG_REPORTS`), don't report and don't work around it.
 
 ## Errors
 

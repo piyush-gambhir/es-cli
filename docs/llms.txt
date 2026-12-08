@@ -141,6 +141,7 @@ See **Configuration & profiles** below for the file format.
 | `ES_QUIET` | Suppress informational output when set to `true` or `1` |
 | `ES_VERBOSE` | Enable verbose HTTP logging when set to `true` or `1` |
 | `ES_NO_UPDATE_NOTIFIER` | Turn off the new-release notice when set to any value (`NO_UPDATE_NOTIFIER` and `CI` work too) |
+| `ES_NO_BUG_REPORTS` | Turn off `report-bug` and the recording of failed commands when `1`/`true` (`NO_BUG_REPORTS` works too) |
 
 ### Precedence (resolution order)
 
@@ -1213,13 +1214,19 @@ es cluster health -o json
 `es report-bug -t "<what broke>" -d "<what you ran, expected, got>"` files a GitHub issue on
 piyush-gambhir/es-cli (label `agent-report`) through `gh`, or prints a prefilled link without it.
 The last failed command (within 15 minutes; `--last` for older, `--no-last` for none) and its error are
-attached. Everything is scrubbed first: the command keeps only command words and flag names; tokens,
-emails, URLs, hosts, IPs, ids, quoted text and the names Elasticsearch echoes in square brackets (index,
-alias, user) are removed. The report includes the CLI version, OS and auth method (`basic`, `api_key`,
-`bearer` or `none`), never the cluster URL or account. An open report with the same title gets a comment
-instead. Limit: 5 a day. `--dry-run` shows the report without filing. `-o json` prints `action`
+attached. Everything is scrubbed first: the command keeps only command words and flag names; the values
+typed on it are also removed from the error, as are tokens, emails, URLs, hosts, IPs, ids, numbers of 6+
+digits, names after words like "index" or "user", quoted text, non-English words and the names
+Elasticsearch echoes in square brackets (index, alias, user); exception types and action names such as
+`[indices:admin/get]` stay. The report includes the CLI version, OS and auth method (`basic`, `api_key`,
+`bearer` or `none`), never the cluster URL or account. Reports are public: keep cluster URLs, index, alias,
+user and field names, document contents and ids out of the title and description. An open report with the
+same title gets a comment instead. Limit: 5 a day. `--dry-run` shows the report without filing. `-o json` prints `action`
 (`created`, `commented`, `link`), `url` and `title`. Use it for CLI bugs, not for connection, auth,
 permission (401/403), invalid query or cluster-side (5xx) errors.
+
+Turn reporting off with `NO_BUG_REPORTS=1` (every CLI that has report-bug) or `ES_NO_BUG_REPORTS=1`: no
+failure is recorded and `report-bug` refuses to file.
 
 ## Configuration & profiles
 

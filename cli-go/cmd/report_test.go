@@ -197,3 +197,27 @@ func TestReportBugNeedsNoLoginAndRunsUnderReadOnly(t *testing.T) {
 		t.Fatalf("%v %q", err, out)
 	}
 }
+
+func TestReportBugOffSwitch(t *testing.T) {
+	bin, log := fakeGH(t, `[]`)
+	cfg := t.TempDir()
+	run := func(args ...string) (string, error) {
+		cmd := exec.Command(testBinary(t), args...)
+		cmd.Env = cleanEnv("PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "XDG_CONFIG_HOME="+cfg, "ES_NO_BUG_REPORTS=1")
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	if out, err := run("--url", privateServer(t), "index", "get", "acme-customers-2026"); err == nil {
+		t.Fatalf("expected index get to fail, got %q", out)
+	}
+	if _, err := os.Stat(filepath.Join(cfg, "es-cli", "last-failure.json")); err == nil {
+		t.Fatal("a failure was recorded with ES_NO_BUG_REPORTS=1")
+	}
+	out, err := run("report-bug", "-t", "something broke")
+	if err == nil || !strings.Contains(out, "ES_NO_BUG_REPORTS") {
+		t.Fatalf("report-bug while off: %v %q", err, out)
+	}
+	if calls, _ := os.ReadFile(log); len(calls) != 0 {
+		t.Fatalf("gh was called while reporting is off: %s", calls)
+	}
+}
