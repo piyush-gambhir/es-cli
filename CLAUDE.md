@@ -1,15 +1,31 @@
 # Elasticsearch CLI - Agent Guide
 
-> **Contributors:** When you add or change commands, flags, auth, or output, update this file in the same PR as the code. See `CONTRIBUTING.md` → *Documentation and agent materials*, and keep `SKILL.md` aligned if the CLI’s described scope changes.
+> **Contributors:** When you add or change commands, flags, auth, or output, update this file in the same PR as the code. See `CONTRIBUTING.md` → *Documentation and agent materials*, keep `es/SKILL.md` aligned, and run `make docs` (in `cli-go/`) to regenerate `es/references/commands.md`.
 
 ## Quick Reference
 
 - **Binary:** `es`
 - **Config file:** `~/.config/es-cli/config.yaml`
-- **Env vars:** `ES_URL`, `ES_USERNAME`, `ES_PASSWORD`, `ES_API_KEY_ID`, `ES_API_KEY`, `ES_TOKEN`, `ES_CA_CERT`, `ES_INSECURE`, `ES_READ_ONLY`
+- **Env vars:** `ES_URL`, `ES_USERNAME`, `ES_PASSWORD`, `ES_API_KEY_ID`, `ES_API_KEY`, `ES_TOKEN`, `ES_CA_CERT`, `ES_INSECURE`, `ES_READ_ONLY`, `ES_NO_INPUT`, `ES_QUIET`, `ES_VERBOSE`, `ES_NO_BUG_REPORTS` (or `NO_BUG_REPORTS`) turns off `report-bug`
 - **Auth methods:** Basic auth (username/password), API key (id + secret), Bearer token
 - **Config priority:** CLI flags > environment variables > profile config > defaults
+- **Docs:** how to use it: `es/SKILL.md`; all commands: `es/references/commands.md` (generated); LLM manual: `docs/llms.txt`; auth: `docs/CREDENTIALS.md`; security: `SECURITY.md`
 - **Update notice:** at most once a day per release, on stderr, only in an interactive terminal. Never shown (and GitHub is not contacted) when stderr is not a terminal, `CI` is set, or under `--quiet`. Turn off with `ES_NO_UPDATE_NOTIFIER=1` or `NO_UPDATE_NOTIFIER=1`.
+
+## Bug reports from agents
+
+`es report-bug` (`cli-go/cmd/report.go`, `cli-go/internal/report`) files scrubbed GitHub issues labeled
+`agent-report` on `piyush-gambhir/es-cli` (through `gh`, or a prefilled link without it). `Execute` records
+every failed command (masked: command words and flag names only, with its typed values removed from the
+error via `MaskArgsValues` and `Config.Values`) and panic for it in `last-failure.json` in the config
+directory. `NO_BUG_REPORTS` or `ES_NO_BUG_REPORTS` turns all of it off (`report.Disabled`; the crash hint is
+hidden too). Reports are public, so scrubbing errs toward removing too much. It needs no login (`no-client`
+annotation, handled in `PersistentPreRunE`) and is not a write, so `--read-only` allows it.
+`internal/report` is dependency-free and copied verbatim from linear-cli, which holds the reference copy;
+change it there first and keep the copies in sync. `cmd/report.go` additionally replaces the names Elasticsearch echoes
+in square brackets (`no such index [x]`) before recording. `AllowedHosts` is only `github.com`: clusters are
+self-hosted or Elastic Cloud subdomains, which identify the customer. Triage with
+`gh issue list -R piyush-gambhir/es-cli --label agent-report`.
 
 ## Setup
 
@@ -360,7 +376,7 @@ es config use-profile staging
 - The `index` command has aliases: `indices`, `idx`. The `document` command has aliases: `doc`, `docs`. The `node` command has alias `nodes`. The `shard` command has alias `shards`. The `search` command has alias `query`. The `ingest` command has alias `pipeline`.
 - Template subcommands also have aliases: `template` has `templates`, `tmpl`; `component-template` has `ctmpl`; `alias` has `aliases`.
 - List subcommands often have an `ls` alias (e.g., `es index ls`, `es node ls`, `es shard ls`).
-- Use `es config view` to check current connection settings and confirm which profile is active.
+- Use `es config list-profiles` to see which profile is active (URL and auth method). `es config view` prints the whole config file, stored passwords and keys included; avoid it in agent transcripts.
 - The `es cluster allocation-explain` command is invaluable for debugging unassigned shards.
 - The `es node hot-threads` output is always plain text regardless of `--output` setting.
 
@@ -374,6 +390,8 @@ es config use-profile staging
 | `es version` | Print CLI version, commit, and build date (plus the cached latest release, if known) |
 | `es update` | Install the latest release on macOS, Linux, or Windows (`--yes` skips the prompt; `--check [-o json]` only reports) |
 | `es completion` | Generate shell completion scripts |
+| `es commands resolve -- <args>` | Offline: print the command, effect (`read`/`remote_write`/`local_write`) and flags the arguments would run |
+| `es report-bug` | Report a CLI bug as a scrubbed GitHub issue (-t, -d, --last, --no-last, --dry-run; aliases `bug`, `report`) |
 
 ### `es config` -- Manage CLI configuration
 

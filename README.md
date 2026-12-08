@@ -19,7 +19,7 @@ Designed for both human operators and coding agents (LLMs). All commands support
 - TLS support -- custom CA certificates and insecure mode
 - Safety features -- read-only mode, confirmation prompts, idempotent flags
 - Auto-update -- a once-a-day new-release notice in interactive terminals, and `es update` to self-update on macOS, Linux, and Windows
-- Agent-friendly -- comprehensive help text, structured output for LLM coding agents (`CLAUDE.md` guide, `SKILL.md` for Cursor-style skills)
+- Agent-friendly -- comprehensive help text, structured output for LLM coding agents (`CLAUDE.md` guide, [`es/SKILL.md`](es/SKILL.md) agent skill)
 - Cross-platform -- macOS and Linux (amd64 and arm64), Windows (amd64)
 
 ## Installation
@@ -195,6 +195,7 @@ es cluster health --profile staging
 | `ES_QUIET` | Suppress informational output |
 | `ES_VERBOSE` | Enable verbose HTTP logging |
 | `ES_NO_UPDATE_NOTIFIER` | Turn off the new-release notice (any value; `NO_UPDATE_NOTIFIER` and `CI` also work) |
+| `ES_NO_BUG_REPORTS` | Turn off `report-bug` and the recording of failed commands (`1`/`true`; `NO_BUG_REPORTS` also works) |
 
 ## Commands
 
@@ -213,6 +214,10 @@ es cluster health --profile staging
 | `es version` | Print CLI version | |
 | `es update` | Self-update to the latest release (`--check` to only check) | |
 | `es completion` | Generate shell completions | |
+| `es commands resolve -- <args>` | Offline: what a command line would run and whether it writes (JSON) | |
+| `es report-bug` | Report a CLI bug as a scrubbed GitHub issue | `bug`, `report` |
+
+Every flag of every command: [es/references/commands.md](es/references/commands.md) (generated from `--help`).
 
 ## Output Formats
 
@@ -280,6 +285,18 @@ es index delete my-index --confirm    # skips the prompt
 es index create my-index --if-not-exists     # no error if already exists
 es index delete my-index --confirm --if-exists  # no error if not found
 ```
+
+## For agents and scripts
+
+- `-o json` / `-o yaml` on every list/get command; data on stdout, messages on stderr; errors as
+  `{"error": ..., "status_code": N}` JSON under `-o json`, exit code 1.
+- `--read-only` (or `ES_READ_ONLY=true`, or `read_only: true` in the profile) blocks every write before a request is sent.
+- `--no-input` never prompts; destructive commands need `--confirm`.
+- `es commands resolve -- <args>` says whether a command line would read or write, without running it.
+- `es report-bug -t "what broke"` files a scrubbed, public GitHub issue (with the last failed command
+  attached) so agents can report CLI bugs as they hit them. Preview with `--dry-run`; turn it off with
+  `NO_BUG_REPORTS=1` (all CLIs) or `ES_NO_BUG_REPORTS=1`.
+- Agent skill: [es/SKILL.md](es/SKILL.md). LLM manual: [docs/llms.txt](docs/llms.txt). Security: [SECURITY.md](SECURITY.md).
 
 ## File Input Format
 
