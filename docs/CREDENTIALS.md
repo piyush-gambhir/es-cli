@@ -633,6 +633,7 @@ Environment variables override profile values but are overridden by CLI flags.
 | `ES_QUIET` | Suppress informational output | `true` |
 | `ES_VERBOSE` | Enable verbose HTTP logging | `true` |
 | `ES_NO_UPDATE_NOTIFIER` | Turn off the new-release notice (any value; `NO_UPDATE_NOTIFIER` and `CI` also work) | `1` |
+| `ES_NO_BUG_REPORTS` | Turn off `report-bug` and the recording of failed commands (`NO_BUG_REPORTS` also works) | `1` |
 
 **Auth method auto-detection from environment variables:**
 
@@ -705,7 +706,7 @@ es config use-profile staging
 # Use a profile for a single command
 es cluster health --profile prod
 
-# View current configuration
+# View the whole config file (prints stored passwords and API keys)
 es config view
 ```
 

@@ -55,7 +55,13 @@ func Execute() error {
 			update.RemoveOldExecutable(exe)
 		}
 	}
-	return newRootCmd().Execute()
+	root := newRootCmd()
+	defer exitOnPanic(root)
+	if err := root.Execute(); err != nil {
+		recordFailure(root, os.Args[1:], err)
+		return err
+	}
+	return nil
 }
 
 func commandNames(cmd *cobra.Command) []string {
@@ -148,7 +154,7 @@ func newRootCmd() *cobra.Command {
 		Long: `A command-line interface for managing Elasticsearch clusters, indices, documents, and more.
 
 Full command reference (for agents/LLMs): https://es-cli.pages.dev/llms.txt
-Claude Code skill: https://github.com/piyush-gambhir/es-cli/blob/main/SKILL.md`,
+Claude Code skill: https://github.com/piyush-gambhir/es-cli/blob/main/es/SKILL.md`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
@@ -180,6 +186,14 @@ Claude Code skill: https://github.com/piyush-gambhir/es-cli/blob/main/SKILL.md`,
 				return nil
 			}
 			if cmd.Parent() != nil && cmd.Parent().Name() == "config" {
+				return nil
+			}
+			if cmd.Annotations["no-client"] == "true" {
+				// needs no login and no valid config (report-bug)
+				OutputFormat = flagOutput
+				if resolved, _, err := loadAndResolveConfig(cmd); err == nil {
+					OutputFormat = resolved.Output
+				}
 				return nil
 			}
 
@@ -224,6 +238,7 @@ Claude Code skill: https://github.com/piyush-gambhir/es-cli/blob/main/SKILL.md`,
 	rootCmd.PersistentFlags().BoolVarP(&flagQuiet, "quiet", "q", false, "Suppress informational output")
 	rootCmd.PersistentFlags().BoolVarP(&flagVerbose, "verbose", "v", false, "Enable verbose HTTP logging")
 
+	rootCmd.AddCommand(newReportBugCmd(f))
 	rootCmd.AddCommand(newCommandsCmd())
 	rootCmd.AddCommand(newVersionCmd())
 	rootCmd.AddCommand(newUpdateCmd())

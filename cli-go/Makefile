@@ -46,3 +46,7 @@ tidy:
 .PHONY: llms-check
 llms-check: ## verify docs/llms.txt documents every command
 	@bash scripts/check-llms.sh
+
+.PHONY: docs
+docs: ## regenerate es/references/commands.md from --help
+	@bash scripts/gen-commands.sh
