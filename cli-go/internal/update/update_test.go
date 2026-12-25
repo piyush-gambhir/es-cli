@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -339,5 +340,33 @@ func TestDetectInstallMethod(t *testing.T) {
 		if got := DetectInstallMethod(filepath.Join(dirs["home/Go/bin"], "es"), getenv, home); got != InstallSelf {
 			t.Errorf("binary in home/Go/bin: install method %q, want self", got)
 		}
+	}
+}
+
+func TestStartCheckSkipsUnwritableConfigDir(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs POSIX permissions and a non-root user")
+	}
+	fakeClock(t)
+	hits := slowServer(t, noticeWait+500*time.Millisecond)
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+
+	var buf bytes.Buffer
+	start := time.Now()
+	c := StartCheck("0.1.9", dir)
+	c.Notify(&buf, InstallSelf)
+	elapsed := time.Since(start)
+	// Allow a brief moment for any erroneously spawned goroutine to hit the fake server.
+	time.Sleep(25 * time.Millisecond)
+	t.Logf("unwritable config dir: elapsed=%v hits=%d", elapsed, hits.Load())
+	if hits.Load() != 0 {
+		t.Fatalf("expected 0 GitHub requests when cache cannot be written, got %d", hits.Load())
+	}
+	if elapsed > 300*time.Millisecond {
+		t.Fatalf("expected immediate return when cache cannot be written, waited %v", elapsed)
 	}
 }
