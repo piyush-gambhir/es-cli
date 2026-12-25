@@ -109,7 +109,7 @@ func CheckNow(ctx context.Context, current, configDir string) (*Info, error) {
 	entry := loadCache(configDir)
 	entry.LastChecked = now().UTC()
 	entry.LatestVersion = rel.Version
-	saveCache(configDir, entry)
+	_ = saveCache(configDir, entry)
 	return newInfo(current, rel.Version), nil
 }
 
@@ -138,23 +138,33 @@ func loadCache(configDir string) cacheEntry {
 	return entry
 }
 
-func saveCache(configDir string, entry cacheEntry) {
+func saveCache(configDir string, entry cacheEntry) error {
 	if err := os.MkdirAll(configDir, 0o700); err != nil {
-		return
+		return err
 	}
 	data, err := json.MarshalIndent(entry, "", "  ")
 	if err != nil {
-		return
+		return err
 	}
 	tmp, err := os.CreateTemp(configDir, ".update-check-*")
 	if err != nil {
-		return
+		return err
 	}
 	_, werr := tmp.Write(data)
 	cerr := tmp.Close()
-	if werr != nil || cerr != nil || os.Rename(tmp.Name(), filepath.Join(configDir, cacheFileName)) != nil {
+	if werr != nil {
 		_ = os.Remove(tmp.Name())
+		return werr
 	}
+	if cerr != nil {
+		_ = os.Remove(tmp.Name())
+		return cerr
+	}
+	if err := os.Rename(tmp.Name(), filepath.Join(configDir, cacheFileName)); err != nil {
+		_ = os.Remove(tmp.Name())
+		return err
+	}
+	return nil
 }
 
 func isNewer(latest, current string) (bool, error) {
