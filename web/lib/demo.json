@@ -1,34 +1,58 @@
 {
-  "tasks": [
-    {
-      "label": "See how big each index is",
-      "command": "es index list --pattern \"logs-*\"",
-      "output": "INDEX            HEALTH  STATUS  UUID                    PRI  REP  DOCS COUNT  STORE SIZE\nlogs-2026.12.14  green   open    kQ3vTz8nRxWm2LpYc5HdJg  1    1    1204118     1.1gb\nlogs-2026.12.15  green   open    aB7sXf1uSoKe9NqZr4VtMw  1    1    1187902     1.1gb\nlogs-2026.12.16  green   open    Yh2cGm6pQlDj8RvUx3EnTk  1    1    1215340     1.1gb\nlogs-2026.12.17  green   open    pW9zLr4bTiAf5SoHg7KyCq  1    1    1198651     1.1gb\nlogs-2026.12.18  green   open    Nd5jVe0wMuXs1GtBk6PaRz  1    1    486213      463.2mb"
-    },
-    {
-      "label": "Count log lines by level",
-      "command": "es search sql --query \"SELECT level, COUNT(*) FROM logs GROUP BY level\" -o yaml",
-      "output": "columns:\n    - name: level\n      type: keyword\n    - name: COUNT(*)\n      type: long\nrows:\n    - - error\n      - 4127\n    - - info\n      - 5226203\n    - - warn\n      - 61894"
-    },
-    {
-      "label": "Check on the nodes",
-      "command": "es node list",
-      "output": "NAME      IP          HEAP%  RAM%  CPU  LOAD 1M  ROLE  MASTER\nsearch-1  192.0.2.11  48     81    12   0.84     dim   *\nsearch-2  192.0.2.12  63     88    27   1.92     dim   -\nsearch-3  192.0.2.13  55     84    19   1.31     dim   -"
-    },
-    {
-      "label": "Create an index",
-      "command": "es index create orders-2027",
-      "output": "Index orders-2027 created."
-    }
-  ],
-  "formats": {
-    "command": "es cluster health",
-    "table": "CLUSTER      STATUS  NODES  DATA NODES  ACTIVE SHARDS  UNASSIGNED  RELOCATING\nshop-search  green   3      3           58             0           0",
-    "json": "{\n  \"cluster_name\": \"shop-search\",\n  \"status\": \"green\",\n  \"timed_out\": false,\n  \"number_of_nodes\": 3,\n  \"number_of_data_nodes\": 3,\n  \"active_primary_shards\": 29,\n  \"active_shards\": 58,\n  \"relocating_shards\": 0,\n  \"initializing_shards\": 0,\n  \"unassigned_shards\": 0,\n  \"delayed_unassigned_shards\": 0,\n  \"number_of_pending_tasks\": 0,\n  \"number_of_in_flight_fetch\": 0,\n  \"task_max_waiting_in_queue_millis\": 0,\n  \"active_shards_percent_as_number\": 100\n}",
-    "yaml": "active_primary_shards: 29\nactive_shards: 58\nactive_shards_percent_as_number: 100\ncluster_name: shop-search\ndelayed_unassigned_shards: 0\ninitializing_shards: 0\nnumber_of_data_nodes: 3\nnumber_of_in_flight_fetch: 0\nnumber_of_nodes: 3\nnumber_of_pending_tasks: 0\nrelocating_shards: 0\nstatus: green\ntask_max_waiting_in_queue_millis: 0\ntimed_out: false\nunassigned_shards: 0"
-  },
   "refused": {
     "command": "es --read-only index delete orders-2025",
     "output": "Error: command 'es index delete' is blocked in read-only mode; remove read_only from the profile or disable the read-only environment setting to permit writes"
+  },
+  "sessions": [
+    {
+      "ask": "Is the cluster healthy enough to reindex?",
+      "steps": [
+        {
+          "command": "es cluster health -o json | jq -c '{status, number_of_nodes, unassigned_shards, number_of_pending_tasks}'",
+          "output": "{\"status\":\"green\",\"number_of_nodes\":3,\"unassigned_shards\":0,\"number_of_pending_tasks\":0}"
+        },
+        {
+          "command": "es node list -o json | jq -c '.[] | {name, cpu, \"heap.percent\"}'",
+          "output": "{\"name\":\"search-1\",\"cpu\":\"12\",\"heap.percent\":\"48\"}\n{\"name\":\"search-2\",\"cpu\":\"27\",\"heap.percent\":\"63\"}\n{\"name\":\"search-3\",\"cpu\":\"19\",\"heap.percent\":\"55\"}"
+        }
+      ],
+      "answer": "Yes. All three nodes are up, every shard has a home and nothing is waiting. No node is above 27% CPU."
+    },
+    {
+      "ask": "How bad are the errors in our logs?",
+      "steps": [
+        {
+          "command": "es search sql --query \"SELECT level, COUNT(*) FROM logs GROUP BY level\" -o json | jq -c '.rows[]'",
+          "output": "[\"error\",4127]\n[\"info\",5226203]\n[\"warn\",61894]"
+        }
+      ],
+      "answer": "4,127 errors in about 5.3 million lines, so less than one line in a thousand."
+    },
+    {
+      "ask": "How much space do logs take?",
+      "steps": [
+        {
+          "command": "es index list --pattern \"logs-*\" -o json | jq -c '.[] | [.index, .\"store.size\"]'",
+          "output": "[\"logs-2026.12.14\",\"1.1gb\"]\n[\"logs-2026.12.15\",\"1.1gb\"]\n[\"logs-2026.12.16\",\"1.1gb\"]\n[\"logs-2026.12.17\",\"1.1gb\"]\n[\"logs-2026.12.18\",\"463.2mb\"]"
+        }
+      ],
+      "answer": "Just under 5 GB for five days, or a little over 1 GB for each full day."
+    }
+  ],
+  "resolve": {
+    "command": "es commands resolve -- index delete orders-2025 | jq -c '{command, effect}'",
+    "output": "{\"command\":\"es index delete\",\"effect\":\"remote_write\"}"
+  },
+  "error": {
+    "command": "es index get orders-1999 -o json",
+    "output": "{\"error\":\"API error 404: [index_not_found_exception] no such index [orders-1999] (url: https://search.example.com/orders-1999)\",\"status_code\":404}"
+  },
+  "noinput": {
+    "command": "es --no-input index delete orders-2025",
+    "output": "Error: interactive input required but --no-input is set. Use --confirm for destructive operations."
+  },
+  "hand": {
+    "command": "es index list --pattern \"logs-*\"",
+    "output": "INDEX            HEALTH  STATUS  UUID                    PRI  REP  DOCS COUNT  STORE SIZE\nlogs-2026.12.14  green   open    kQ3vTz8nRxWm2LpYc5HdJg  1    1    1204118     1.1gb\nlogs-2026.12.15  green   open    aB7sXf1uSoKe9NqZr4VtMw  1    1    1187902     1.1gb\nlogs-2026.12.16  green   open    Yh2cGm6pQlDj8RvUx3EnTk  1    1    1215340     1.1gb\nlogs-2026.12.17  green   open    pW9zLr4bTiAf5SoHg7KyCq  1    1    1198651     1.1gb\nlogs-2026.12.18  green   open    Nd5jVe0wMuXs1GtBk6PaRz  1    1    486213      463.2mb"
   }
 }
