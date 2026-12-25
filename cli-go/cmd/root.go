@@ -141,6 +141,9 @@ func checkPermissions(cmd *cobra.Command, resolved *config.ResolvedConfig) error
 	return nil
 }
 
+// NewRootCmd returns a fresh root command tree for offline tools such as gencommands.
+func NewRootCmd() *cobra.Command { return newRootCmd() }
+
 func newRootCmd() *cobra.Command {
 	f := &cmdutil.Factory{
 		IOStreams: cmdutil.DefaultIOStreams(),
