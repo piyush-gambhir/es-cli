@@ -51,7 +51,10 @@ func StartCheck(current, configDir string) *Check {
 		return c
 	}
 	entry.LastChecked = now().UTC()
-	saveCache(configDir, entry)
+	if err := saveCache(configDir, entry); err != nil {
+		close(c.done)
+		return c
+	}
 	go func() {
 		defer close(c.done)
 		rel, err := FetchLatest(context.Background(), BackgroundTimeout)
@@ -60,7 +63,7 @@ func StartCheck(current, configDir string) *Check {
 		}
 		entry := loadCache(configDir)
 		entry.LatestVersion = rel.Version
-		saveCache(configDir, entry)
+		_ = saveCache(configDir, entry)
 	}()
 	return c
 }
@@ -87,7 +90,7 @@ func (c *Check) Notify(w io.Writer, method InstallMethod) {
 	PrintNotice(w, info, method)
 	entry.NotifiedVersion = entry.LatestVersion
 	entry.NotifiedAt = now().UTC()
-	saveCache(c.configDir, entry)
+	_ = saveCache(c.configDir, entry)
 }
 
 func PrintNotice(w io.Writer, info *Info, method InstallMethod) {
