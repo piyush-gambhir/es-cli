@@ -3,8 +3,7 @@ import { site } from './site';
 /** The words on the home page. */
 export const home = {
   lede:
-    'Search your data, check on your cluster and look after your indices without writing curl requests.',
-  platforms: 'For macOS and Linux.',
+    'Your agent can search your data, check on the cluster and look after indices, without piecing together curl requests.',
   installNote: 'This gets the latest release and puts it on your machine.',
   structuredDescription: site.description,
   keywords: [
@@ -15,7 +14,16 @@ export const home = {
     'terminal automation',
     'es-cli automation',
   ],
-  coversIntro: 'Daily searches through to running the cluster.',
+  agent: {
+    service: 'Elasticsearch',
+    skillPath: 'es/SKILL.md',
+    skillCommand: 'npx skills add piyush-gambhir/es-cli@es',
+    loginCommand: 'es login',
+    checkCommand: 'es cluster health -o json',
+    resolveCommand: 'es commands resolve -- index delete orders-2025',
+    envPrefix: 'ES',
+  },
+  coversIntro: 'From a quick search to running the cluster.',
   areas: [
     {
       title: 'Search and documents',
@@ -45,7 +53,7 @@ export const home = {
   ],
   steps: [
     {
-      title: 'Connect',
+      title: 'Sign in',
       body: 'Enter your cluster address and credentials.',
       command: 'es login',
     },
