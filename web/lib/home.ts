@@ -22,6 +22,8 @@ export const home = {
     checkCommand: 'es cluster health -o json',
     resolveCommand: 'es commands resolve -- index delete orders-2025',
     envPrefix: 'ES',
+    reads: ['cluster health', 'index list'],
+    writes: ['document delete', 'index delete'],
   },
   coversIntro: 'From a quick search to running the cluster.',
   areas: [
