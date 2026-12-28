@@ -1,7 +1,18 @@
+import { Activity, HardDrive, TriangleAlert } from 'lucide-react';
 import { site } from './site';
 
 /** The words on the home page. */
 export const home = {
+  heading: 'Search your cluster from the shell',
+  intro:
+    'Check health, find errors and look after indices in Elasticsearch yourself, or hand the work to your coding agent.',
+  /** Tabs of the demo, in the order of the sessions in demo.json. */
+  examples: [
+    { title: 'Health', icon: Activity },
+    { title: 'Errors', icon: TriangleAlert },
+    { title: 'Storage', icon: HardDrive },
+  ],
+  /** The social card's description. */
   lede:
     'Your agent can search your data, check on the cluster and look after indices, without piecing together curl requests.',
   installNote: 'This gets the latest release and puts it on your machine.',
@@ -24,6 +35,10 @@ export const home = {
     envPrefix: 'ES',
     reads: ['cluster health', 'index list'],
     writes: ['document delete', 'index delete'],
+  },
+  cards: {
+    title: 'Every card is one command',
+    body: 'Pick one to copy the command behind it.',
   },
   coversIntro: 'From a quick search to running the cluster.',
   areas: [
@@ -53,16 +68,9 @@ export const home = {
       href: '/docs/authentication',
     },
   ],
-  steps: [
-    {
-      title: 'Sign in',
-      body: 'Enter your cluster address and credentials.',
-      command: 'es login',
-    },
-    {
-      title: 'Try it',
-      body: 'Check that the cluster is healthy.',
-      command: 'es cluster health',
-    },
-  ],
+  signIn: {
+    title: 'Sign in',
+    body: 'Enter your cluster address, then a username and password, an API key or a bearer token.',
+    command: 'es login',
+  },
 };
