@@ -15,9 +15,6 @@ export const homeSocialImage = {
   alt: `${site.name}: ${site.tagline}`,
 };
 
-export const siteMetadataDescription =
-  'Independent, unofficial Elasticsearch CLI for any coding agent or shell harness to manage clusters, indices, and searches with JSON/YAML and safe automation.';
-
 export interface PageMetadataOptions {
   title: string;
   description: string;
