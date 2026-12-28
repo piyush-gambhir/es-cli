@@ -12,7 +12,7 @@ export const metadata: Metadata = createPageMetadata({
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy">
+    <LegalPage title="Privacy Policy" effective="December 28, 2026">
       <p>
         Elasticsearch CLI (the <code>es</code> command-line tool) is an open-source
         program that runs entirely on your own computer. It does <strong>not</strong>{' '}
@@ -50,8 +50,12 @@ export default function PrivacyPage() {
           perform the actions you explicitly request.
         </li>
         <li>
-          <strong>GitHub&apos;s public API</strong>, to check whether a newer release of
-          the CLI is available. This request contains no personal data.
+          <strong>GitHub</strong>, to check whether a newer release of the CLI is
+          available and, when you run <code>es update</code>, to download it. The
+          automatic check requests the project&apos;s latest-release page at most once a
+          day and only in an interactive terminal; set{' '}
+          <code>ES_NO_UPDATE_NOTIFIER=1</code> to turn it off. These requests contain no
+          personal data.
         </li>
         <li>
           <strong>GitHub</strong>, only when you (or an agent you run) use{' '}
